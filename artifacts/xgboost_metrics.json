@@ -1,0 +1,74 @@
+{
+  "threshold": 0.95,
+  "pr_auc": 0.9989420596418933,
+  "accuracy": 0.9993704472790798,
+  "failure_precision": 0.9785478547854786,
+  "failure_recall": 0.9898180604239692,
+  "failure_f1": 0.9841506928885569,
+  "confusion_matrix": [
+    [
+      297269,
+      130
+    ],
+    [
+      61,
+      5930
+    ]
+  ],
+  "classification_report": {
+    "normal": {
+      "precision": 0.9997948407493358,
+      "recall": 0.9995628768085972,
+      "f1-score": 0.9996788453228277,
+      "support": 297399.0
+    },
+    "failure": {
+      "precision": 0.9785478547854786,
+      "recall": 0.9898180604239692,
+      "f1-score": 0.9841506928885569,
+      "support": 5991.0
+    },
+    "accuracy": 0.9993704472790798,
+    "macro avg": {
+      "precision": 0.9891713477674071,
+      "recall": 0.9946904686162832,
+      "f1-score": 0.9919147691056923,
+      "support": 303390.0
+    },
+    "weighted avg": {
+      "precision": 0.9993752794819589,
+      "recall": 0.9993704472790798,
+      "f1-score": 0.9993722130632486,
+      "support": 303390.0
+    }
+  },
+  "feature_columns": [
+    "TP2",
+    "TP3",
+    "H1",
+    "DV_pressure",
+    "Reservoirs",
+    "Oil_temperature",
+    "Motor_current",
+    "COMP",
+    "MPG",
+    "LPS",
+    "pressure_diff",
+    "LPS_freq_10min",
+    "sensor_divergence",
+    "compressor_efficiency",
+    "duty_cycle_5min",
+    "thermal_index",
+    "reservoir_panel_ratio",
+    "pressure_variance_10min",
+    "motor_thermal_stress",
+    "current_spike_freq",
+    "load_cycle_regularity",
+    "towers_switching_freq",
+    "comp_mpg_disagreement"
+  ],
+  "raw_feature_count": 10,
+  "engineered_feature_count": 13,
+  "train_rows": 1213558,
+  "test_rows": 303390
+}
