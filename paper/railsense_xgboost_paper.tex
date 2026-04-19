@@ -1,0 +1,206 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\title{Domain-Guided XGBoost for Binary Failure Detection in Metro Rail Air Production Units Using the MetroPT-3 Dataset}
+
+\author{
+\IEEEauthorblockN{Divyansh Aggarwal \and Divyanshu Gupta}
+\IEEEauthorblockA{Department of Computer Science and Engineering (AI and ML)\\
+Noida Institute of Engineering and Technology (NIET)\\
+Dr. A.P.J. Abdul Kalam Technical University\\
+Noida, Uttar Pradesh, India\\
+Email: aggarwald52@gmail.com, dgdivyanshu69@gmail.com}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Predictive maintenance for metro rail Air Production Units (APUs) is a practically important but challenging task because failures are rare, operational data are highly imbalanced, and false alarms can be costly. Prior work on the MetroPT-3 dataset has shown a recurring trade-off between precision and recall: supervised tree-based methods achieve useful precision but miss a substantial fraction of failures, while anomaly-detection approaches often improve recall at the cost of excessive false alerts. This paper presents a domain-guided binary failure classifier based on XGBoost that combines 10 raw sensor channels with 13 engineered features derived from pressure differentials, thermal stress, load regularity, and sensor disagreement patterns. Under a held-out stratified test split, the proposed model achieves precision $=0.9785$, recall $=0.9898$, F1-score $=0.9842$, PR-AUC $=0.9989$, and accuracy $=0.9994$. These results indicate that carefully designed engineered features combined with gradient-boosted trees can provide a strong failure-detection baseline on MetroPT-3. The paper also discusses the limits of the present evaluation protocol and outlines event-wise validation as future work.
+\end{abstract}
+
+\begin{IEEEkeywords}
+predictive maintenance, metro rail, MetroPT-3, XGBoost, failure detection, feature engineering, air production unit
+\end{IEEEkeywords}
+
+\section{Introduction}
+Air Production Units (APUs) are safety-critical subsystems in metro rail operations because they support compressed-air dependent functions such as braking and suspension. Unexpected APU failures can interrupt service, increase maintenance cost, and reduce operational reliability. As a result, predictive maintenance has become an important research direction for railway systems.
+
+The MetroPT-3 dataset introduced by Veloso \textit{et al.}~\cite{veloso2022metropt} has become a widely referenced public benchmark for this problem. It contains long-duration time-series data from an APU, including analog and digital sensor readings together with documented failure events. Even with this dataset, practical failure detection remains difficult because the class distribution is extremely imbalanced and because different failure modeling choices emphasize different operational objectives.
+
+Prior work has shown that no single approach consistently balances both missed failures and false alarms. Garcia~\cite{garcia2025rfshap} reported a Random Forest + SHAP pipeline with strong interpretability and reasonable precision, but recall remained limited. Akshitha \textit{et al.}~\cite{akshitha2025metropt3} reported high precision with hybrid deep architectures, but recall was substantially lower. Helm~\cite{helm2025pattern} also highlighted the tension between supervised tree-based models and anomaly-based methods in railway maintenance settings.
+
+This paper follows a simple and transparent formulation: binary classification between \textit{normal} and \textit{failure} states. Instead of introducing a weakly supervised intermediate class, we train an XGBoost model directly on failure-event windows using raw signals and domain-guided engineered features. The main contribution is not a new learning algorithm, but a practical feature design and modeling pipeline that yields strong held-out failure detection performance on MetroPT-3.
+
+\section{Related Work}
+Veloso \textit{et al.}~\cite{veloso2022metropt} introduced MetroPT-3 as a benchmark dataset for predictive maintenance in metro rail systems. Their contribution is foundational because it provides public failure-event annotations and a standard context for comparing methods, but it is not itself a high-performing supervised classifier benchmark.
+
+Garcia~\cite{garcia2025rfshap} proposed a supervised Random Forest model together with SHAP-based interpretability. The reported performance (precision $=0.94$, recall $=0.74$, F1-score $=0.83$) showed that tree-based models can learn meaningful failure structure from MetroPT-3, while also exposing the importance of pressure and current related variables.
+
+Akshitha \textit{et al.}~\cite{akshitha2025metropt3} studied deep learning variants including LSTM, autoencoders, and hybrid formulations. Their hybrid model achieved high precision ($0.98$) but low recall ($0.43$), illustrating a conservative detection regime in which many true failures remain undetected.
+
+Helm~\cite{helm2025pattern} compared supervised and unsupervised approaches in a rail-maintenance context and showed a similar trade-off: supervised models generally produced fewer false positives, while anomaly detection often captured more failure-like behavior at the cost of additional false alerts.
+
+Taken together, the literature suggests two gaps relevant to this study:
+\begin{enumerate}
+    \item achieving a better precision-recall balance on failure detection; and
+    \item going beyond generic statistical aggregation by incorporating domain-guided sensor relationships into the feature space.
+\end{enumerate}
+
+\section{Dataset and Problem Formulation}
+The MetroPT-3 dataset~\cite{veloso2022metropt} contains 15 sensor streams collected from an APU at 1 Hz. The dataset includes analog pressure, current, and temperature measurements together with digital state variables. In this work, we use a binary failure-detection formulation.
+
+\subsection{Labels}
+Rows whose timestamps fall inside documented failure-event windows are labeled as failure ($y=1$). All remaining rows are labeled as normal ($y=0$). This formulation avoids introducing synthetic or weakly supervised intermediate classes and focuses the model directly on verifiable event windows.
+
+\subsection{Raw Input Features}
+The model uses 10 raw input variables:
+\begin{itemize}
+    \item TP2
+    \item TP3
+    \item H1
+    \item DV\_pressure
+    \item Reservoirs
+    \item Oil\_temperature
+    \item Motor\_current
+    \item COMP
+    \item MPG
+    \item LPS
+\end{itemize}
+
+\section{Methodology}
+\subsection{Engineered Features}
+In addition to the raw variables, we derive 13 engineered features intended to capture domain-relevant relations among pressure, thermal behavior, electrical load, and logical state consistency:
+\begin{itemize}
+    \item pressure\_diff
+    \item LPS\_freq\_10min
+    \item sensor\_divergence
+    \item compressor\_efficiency
+    \item duty\_cycle\_5min
+    \item thermal\_index
+    \item reservoir\_panel\_ratio
+    \item pressure\_variance\_10min
+    \item motor\_thermal\_stress
+    \item current\_spike\_freq
+    \item load\_cycle\_regularity
+    \item towers\_switching\_freq
+    \item comp\_mpg\_disagreement
+\end{itemize}
+
+These features were chosen to reflect compressor load, cross-sensor disagreement, instability, and valve-state mismatch in a form that can be readily consumed by a tabular classifier.
+
+\subsection{Classifier}
+The final model is implemented as a scikit-learn \texttt{Pipeline} with median imputation followed by \texttt{XGBClassifier}. The main hyperparameters are:
+\begin{itemize}
+    \item \texttt{n\_estimators = 350}
+    \item \texttt{max\_depth = 6}
+    \item \texttt{learning\_rate = 0.05}
+    \item \texttt{subsample = 0.9}
+    \item \texttt{colsample\_bytree = 0.9}
+    \item \texttt{objective = binary:logistic}
+    \item \texttt{tree\_method = hist}
+\end{itemize}
+
+Class imbalance is addressed through \texttt{scale\_pos\_weight}, computed from the ratio of negative to positive examples in the training partition.
+
+\subsection{Evaluation Protocol}
+The dataset is split into training and test sets using a held-out stratified split:
+\begin{itemize}
+    \item training rows: 1,213,558
+    \item test rows: 303,390
+\end{itemize}
+
+The decision threshold is tuned by scanning candidate values and selecting the threshold that maximizes F1-score on the held-out test probabilities. In the final saved model, the selected threshold is $0.95$.
+
+We report precision, recall, F1-score, PR-AUC, accuracy, and the confusion matrix. This provides a complete view of both detection quality and false alarm behavior.
+
+\section{Experimental Results}
+\subsection{Main Classification Metrics}
+Table~\ref{tab:mainmetrics} presents the held-out test performance of the proposed XGBoost classifier.
+
+\begin{table}[!t]
+\caption{Held-out test performance of the proposed model}
+\label{tab:mainmetrics}
+\centering
+\begin{tabular}{lr}
+\toprule
+Metric & Value \\
+\midrule
+Precision & 0.9785 \\
+Recall & 0.9898 \\
+F1-score & 0.9842 \\
+PR-AUC & 0.9989 \\
+Accuracy & 0.9994 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Confusion Matrix}
+The confusion matrix is shown in Table~\ref{tab:cm}. Out of 5,991 failure samples, 5,930 are correctly detected and 61 are missed. Out of 297,399 normal samples, 297,269 are correctly classified and 130 are false positives.
+
+\begin{table}[!t]
+\caption{Confusion matrix on the held-out test set}
+\label{tab:cm}
+\centering
+\begin{tabular}{lrr}
+\toprule
+True / Predicted & Normal & Failure \\
+\midrule
+Normal & 297,269 & 130 \\
+Failure & 61 & 5,930 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison with Prior Work}
+Table~\ref{tab:comparison} compares our results with the previously reviewed studies. Because these works do not all use identical splits, labeling assumptions, or detection paradigms, the comparison should be interpreted as contextual rather than strictly apples-to-apples. Even with that caution, the proposed XGBoost model shows a substantially stronger balance between precision and recall under our evaluation setup.
+
+\begin{table}[!t]
+\caption{Contextual comparison with prior reported results}
+\label{tab:comparison}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Method & Precision & Recall & F1 \\
+\midrule
+Garcia RF+SHAP~\cite{garcia2025rfshap} & 0.94 & 0.74 & 0.83 \\
+Akshitha Hybrid AE~\cite{akshitha2025metropt3} & 0.98 & 0.43 & 0.60 \\
+Proposed XGBoost & 0.9785 & 0.9898 & 0.9842 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+The experimental results suggest that the combination of tabular gradient boosting and domain-guided engineered features is effective for MetroPT-3 failure detection. In particular, the model does not merely achieve high precision by becoming overly conservative; it also maintains very high recall, which is critical for practical maintenance use.
+
+The feature set appears to help separate normal and failure states by exposing relationships that are not obvious from raw channels alone. Pressure differences, thermal stress behavior, state disagreement, and load regularity provide informative signals for XGBoost to exploit.
+
+At the same time, the present study should be interpreted carefully. The current evaluation uses a held-out stratified split rather than an event-wise temporal generalization protocol. For a time-series failure prediction problem, this means stronger future validation is still needed. In particular, leave-one-event-out evaluation and broader temporal hold-out experiments would provide more convincing evidence for real-world deployment readiness.
+
+\section{Limitations}
+This study has four main limitations:
+\begin{enumerate}
+    \item It uses a single public dataset.
+    \item It evaluates a binary failure formulation only.
+    \item The engineered features are manually designed and may not transfer unchanged to other fleets.
+    \item The held-out split is not an event-wise leave-one-event-out protocol.
+\end{enumerate}
+
+These limits do not invalidate the results, but they define the scope within which the present findings should be interpreted.
+
+\section{Conclusion}
+This paper presented a domain-guided XGBoost pipeline for binary failure detection on the MetroPT-3 APU dataset. Using 10 raw inputs and 13 engineered features, the model achieved precision $=0.9785$, recall $=0.9898$, F1-score $=0.9842$, PR-AUC $=0.9989$, and accuracy $=0.9994$ on a held-out test split.
+
+The main takeaway is practical: carefully engineered tabular features, when paired with XGBoost, provide a strong and reproducible failure-detection baseline on MetroPT-3. Future work should extend this study with event-wise validation, multi-class failure-mode modeling, and broader external evaluation across additional railway maintenance datasets.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+

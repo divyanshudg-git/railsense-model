@@ -18,6 +18,8 @@ This repository is intended for sharing the model, scripts, and results with oth
   - failure event windows used to create labels
 - `docs/previous_research_comparison.md`
   - summary of prior work and our comparative results
+- `paper/railsense_xgboost_paper.tex`
+  - IEEE-style research paper draft based on the current XGBoost study
 
 ## Problem setup
 
