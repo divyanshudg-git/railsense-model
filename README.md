@@ -122,15 +122,17 @@ python scripts/predict_snapshot.py ^
 
 The repository now includes a Java 17 Spring Boot API and a Python FastAPI inference adapter. Spring Boot validates requests, stores prediction history in H2, and calls the existing XGBoost model service for inference. See [backend-java/README.md](backend-java/README.md) for local startup commands and API examples.
 
+The `jobtrack-api` directory contains a separate Java 21/Spring Boot backend project for multi-user job application tracking. It includes JWT authentication, PostgreSQL persistence with Flyway migrations, filtered pagination, Docker Compose, and MockMvc integration tests. See [jobtrack-api/README.md](jobtrack-api/README.md) for its API and deployment configuration.
+
 Run model and inference API tests from this directory with `python -m unittest discover -s tests -v`. Run Spring Boot service and persistence tests from `backend-java` with `./mvnw test` (or `mvnw.cmd test` on Windows).
 
 ## Vercel deployment
 
 The root `Dockerfile` packages the Spring Boot API and FastAPI model service in one container. The Spring Boot service listens on Vercel's `PORT` and calls the local FastAPI process on port 8001. The root `vercel.json` selects Vercel's container runtime. The container serves a small prediction form at `/` and the REST API under `/api/v1`.
 
-The deployed demo uses an in-memory H2 database because Vercel container files are not durable across instance restarts. Prediction history is therefore temporary. For durable history, configure an external PostgreSQL database before using this deployment beyond demos.
+The currently live demo uses an in-memory H2 database for prediction history. The current backend source also includes a PostgreSQL-backed configuration and Flyway migration; deploying it requires a PostgreSQL connection in the Vercel project.
 
-The connected Vercel project can import this repository and deploy on each connected Git push. GitHub Actions in `.github/workflows/ci.yml` runs the Python and Java test suites on pushes and pull requests.
+The connected Vercel project imports this repository and deploys on connected Git pushes. GitHub Actions in `.github/workflows/ci.yml` runs the Python and Java test suites on pushes and pull requests.
 
 ## Research comparison
 

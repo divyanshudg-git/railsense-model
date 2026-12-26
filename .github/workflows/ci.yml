@@ -25,4 +25,5 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: chmod +x backend-java/mvnw && backend-java/mvnw -B -f backend-java/pom.xml test
+      - run: cd backend-java && chmod +x mvnw && ./mvnw -B test
+      - run: cd jobtrack-api && chmod +x mvnw && ./mvnw -B test

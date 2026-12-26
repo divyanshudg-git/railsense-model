@@ -9,3 +9,4 @@ backend-java/data/
 __pycache__/
 .pytest_cache/
 
+jobtrack-api/target/
