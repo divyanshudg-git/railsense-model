@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import math
 import pickle
 from pathlib import Path
 
@@ -21,6 +22,26 @@ RAW_COLUMNS = [
     "MPG",
     "LPS",
 ]
+
+
+def validate_payload(payload: dict) -> dict[str, float]:
+    """Validate and normalize the raw sensor values expected by the model."""
+    if not isinstance(payload, dict):
+        raise ValueError("Input must be a JSON object")
+    missing = [column for column in RAW_COLUMNS if column not in payload]
+    if missing:
+        raise ValueError(f"Missing raw input columns: {', '.join(missing)}")
+
+    normalized = {}
+    for column in RAW_COLUMNS:
+        try:
+            value = float(payload[column])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{column} must be a number") from exc
+        if not math.isfinite(value):
+            raise ValueError(f"{column} must be finite")
+        normalized[column] = value
+    return normalized
 
 
 def parse_args() -> argparse.Namespace:
@@ -49,6 +70,19 @@ def engineer_features(row: dict[str, float]) -> pd.DataFrame:
     return frame
 
 
+def predict_payload(payload: dict, model_path: str | Path = "artifacts/xgboost_failure_model.pkl") -> float:
+    """Return the failure probability for a single validated sensor snapshot."""
+    normalized = validate_payload(payload)
+    with Path(model_path).open("rb") as handle:
+        model = pickle.load(handle)
+
+    feature_frame = engineer_features(normalized)
+    if hasattr(model.named_steps["imputer"], "feature_names_in_"):
+        ordered_columns = list(model.named_steps["imputer"].feature_names_in_)
+        feature_frame = feature_frame[ordered_columns]
+    return float(model.predict_proba(feature_frame)[0, 1])
+
+
 def main() -> None:
     args = parse_args()
     if not args.input_json and not args.input_file:
@@ -59,18 +93,7 @@ def main() -> None:
         payload = json.loads(raw_text)
     except json.JSONDecodeError:
         payload = ast.literal_eval(raw_text)
-    missing = [column for column in RAW_COLUMNS if column not in payload]
-    if missing:
-        raise SystemExit(f"Missing raw input columns: {', '.join(missing)}")
-
-    with Path(args.model).open("rb") as handle:
-        model = pickle.load(handle)
-
-    feature_frame = engineer_features(payload)
-    if hasattr(model.named_steps["imputer"], "feature_names_in_"):
-      ordered_columns = list(model.named_steps["imputer"].feature_names_in_)
-      feature_frame = feature_frame[ordered_columns]
-    probability = float(model.predict_proba(feature_frame)[0, 1])
+    probability = predict_payload(payload, args.model)
     print(json.dumps({"failure_probability": probability}, indent=2))
 
 

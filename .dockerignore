@@ -1,0 +1,10 @@
+.git
+.github
+paper
+data
+docs
+tests
+backend-java/target
+backend-java/data
+__pycache__
+*.pyc

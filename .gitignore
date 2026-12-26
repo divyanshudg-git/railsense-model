@@ -4,4 +4,8 @@ __pycache__/
 .pytest_cache/
 *.log
 data/MetroPT3_AirCompressor.csv
+backend-java/target/
+backend-java/data/
+__pycache__/
+.pytest_cache/
 

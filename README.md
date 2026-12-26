@@ -118,6 +118,20 @@ python scripts/predict_snapshot.py ^
   --input-file sample_input.json
 ```
 
+## Application backend and tests
+
+The repository now includes a Java 17 Spring Boot API and a Python FastAPI inference adapter. Spring Boot validates requests, stores prediction history in H2, and calls the existing XGBoost model service for inference. See [backend-java/README.md](backend-java/README.md) for local startup commands and API examples.
+
+Run model and inference API tests from this directory with `python -m unittest discover -s tests -v`. Run Spring Boot service and persistence tests from `backend-java` with `./mvnw test` (or `mvnw.cmd test` on Windows).
+
+## Vercel deployment
+
+The root `Dockerfile` packages the Spring Boot API and FastAPI model service in one container. The Spring Boot service listens on Vercel's `PORT` and calls the local FastAPI process on port 8001. The root `vercel.json` selects Vercel's container runtime. The container serves a small prediction form at `/` and the REST API under `/api/v1`.
+
+The deployed demo uses an in-memory H2 database because Vercel container files are not durable across instance restarts. Prediction history is therefore temporary. For durable history, configure an external PostgreSQL database before using this deployment beyond demos.
+
+The connected Vercel project can import this repository and deploy on each connected Git push. GitHub Actions in `.github/workflows/ci.yml` runs the Python and Java test suites on pushes and pull requests.
+
 ## Research comparison
 
 See:

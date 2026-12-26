@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RailSense API Demo</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #152238; background: #f4f7fb; }
+    body { margin: 0; }
+    main { width: min(980px, calc(100% - 32px)); margin: 40px auto; }
+    header, section { background: #fff; border: 1px solid #dce3ec; border-radius: 14px; padding: 22px; margin-bottom: 18px; }
+    h1 { margin: 0 0 4px; color: #1c4266; font-size: 28px; }
+    h2 { margin: 0 0 14px; font-size: 19px; }
+    p { margin: 0 0 12px; color: #526174; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: grid; gap: 4px; color: #44546a; font-size: 13px; }
+    input { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px; font: inherit; }
+    button { margin-top: 16px; padding: 10px 16px; border: 0; border-radius: 8px; color: #fff; background: #176b87; font: inherit; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fb; padding: 14px; border-radius: 8px; }
+    .status { font-weight: 650; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e4eaf1; }
+    th { color: #536174; font-size: 12px; text-transform: uppercase; }
+    @media (max-width: 600px) { main { margin: 16px auto; } header, section { padding: 16px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>RailSense predictive maintenance</h1>
+    <p>Spring Boot REST API with a Python XGBoost inference service. Enter a sensor snapshot to get a failure probability.</p>
+    <p id="health" class="status">Checking API health…</p>
+  </header>
+  <section>
+    <h2>Sensor snapshot</h2>
+    <form id="prediction-form">
+      <div id="fields" class="grid"></div>
+      <button id="submit" type="submit">Run prediction</button>
+    </form>
+    <div id="result" aria-live="polite"></div>
+  </section>
+  <section>
+    <h2>Recent predictions</h2>
+    <div id="history">Loading…</div>
+  </section>
+</main>
+<script>
+  const defaults = { TP2: 8.2, TP3: 8.0, H1: 8.1, DV_pressure: 8.3, Reservoirs: 8.1, Oil_temperature: 62, Motor_current: 4.2, COMP: 1, MPG: 1, LPS: 1 };
+  const fieldContainer = document.querySelector('#fields');
+  for (const [name, value] of Object.entries(defaults)) {
+    const label = document.createElement('label');
+    label.textContent = name;
+    const input = document.createElement('input');
+    input.name = name;
+    input.type = 'number';
+    input.step = 'any';
+    input.required = true;
+    input.value = value;
+    label.append(input);
+    fieldContainer.append(label);
+  }
+  async function loadHealth() {
+    try {
+      const response = await fetch('/api/v1/health');
+      const payload = await response.json();
+      document.querySelector('#health').textContent = response.ok ? `API status: ${payload.status}` : 'API is unavailable';
+    } catch { document.querySelector('#health').textContent = 'API is unavailable'; }
+  }
+  async function loadHistory() {
+    const target = document.querySelector('#history');
+    try {
+      const response = await fetch('/api/v1/predictions');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const rows = await response.json();
+      if (!rows.length) { target.textContent = 'No predictions yet.'; return; }
+      target.innerHTML = '<table><thead><tr><th>ID</th><th>Created</th><th>Probability</th><th>Risk</th></tr></thead><tbody></tbody></table>';
+      const body = target.querySelector('tbody');
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        for (const value of [row.id, new Date(row.createdAt).toLocaleString(), `${(row.failureProbability * 100).toFixed(2)}%`, row.failureDetected ? 'Elevated' : 'Normal']) {
+          const td = document.createElement('td'); td.textContent = value; tr.append(td);
+        }
+        body.append(tr);
+      }
+    } catch (error) { target.textContent = `History unavailable: ${error.message}`; }
+  }
+  document.querySelector('#prediction-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = document.querySelector('#submit');
+    const result = document.querySelector('#result');
+    button.disabled = true; button.textContent = 'Running…';
+    try {
+      const sensors = Object.fromEntries(Array.from(new FormData(event.currentTarget).entries(), ([key, value]) => [key, Number(value)]));
+      const response = await fetch('/api/v1/predictions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sensors) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || payload.detail || `HTTP ${response.status}`);
+      result.innerHTML = `<p class="status">${payload.failureDetected ? 'Elevated failure risk' : 'Normal'} — ${(payload.failureProbability * 100).toFixed(3)}%</p><pre></pre>`;
+      result.querySelector('pre').textContent = JSON.stringify(payload, null, 2);
+      await loadHistory();
+    } catch (error) { result.textContent = `Prediction failed: ${error.message}`; }
+    finally { button.disabled = false; button.textContent = 'Run prediction'; }
+  });
+  loadHealth(); loadHistory();
+</script>
+</body>
+</html>

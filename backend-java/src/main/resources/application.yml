@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/railsense;AUTO_SERVER=TRUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+
+railsense:
+  model:
+    base-url: ${RAILSENSE_MODEL_URL:http://localhost:8001}
+  failure-threshold: ${RAILSENSE_FAILURE_THRESHOLD:0.95}
