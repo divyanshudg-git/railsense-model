@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: jobtrack-api
+    runtime: docker
+    plan: free
+    rootDir: jobtrack-api
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: APP_JWT_SECRET
+        sync: false
