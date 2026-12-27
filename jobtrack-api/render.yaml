@@ -9,4 +9,4 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: demo
       - key: APP_JWT_SECRET
-        sync: false
+        generateValue: true

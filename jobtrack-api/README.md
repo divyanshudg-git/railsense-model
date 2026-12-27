@@ -36,7 +36,7 @@ Run `./mvnw test` (Windows: `mvnw.cmd test`). Tests and the Render demo use in-m
 
 ## Render demo deployment
 
-The included `render.yaml` deploys the API from this directory with the `demo` profile. This profile uses in-memory H2 and is for a live demonstration only: application data disappears whenever the free service restarts, redeploys, or spins down. The Swagger UI is public; application endpoints still require a bearer token. Render prompts for `APP_JWT_SECRET`, which must be a random value of at least 32 UTF-8 bytes. No hosted database is provisioned.
+The included `render.yaml` deploys the API from this directory with the `demo` profile. This profile uses in-memory H2 and is for a live demonstration only: application data disappears whenever the free service restarts, redeploys, or spins down. The Swagger UI is public; application endpoints still require a bearer token. Render generates `APP_JWT_SECRET` for the service. No hosted database is provisioned.
 
 For a persistent deployment, set `SPRING_DATASOURCE_URL` to a PostgreSQL JDBC URL, plus `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, and a randomly generated `APP_JWT_SECRET` of at least 32 UTF-8 bytes. Never use the local Compose defaults in a public deployment. The root `vercel.json` selects Vercel's container runtime; the project directory is the Vercel root directory.
 
