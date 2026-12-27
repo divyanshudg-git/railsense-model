@@ -122,7 +122,7 @@ python scripts/predict_snapshot.py ^
 
 The repository now includes a Java 17 Spring Boot API and a Python FastAPI inference adapter. Spring Boot validates requests, stores prediction history in H2, and calls the existing XGBoost model service for inference. See [backend-java/README.md](backend-java/README.md) for local startup commands and API examples.
 
-The `jobtrack-api` directory contains a separate Java 21/Spring Boot backend project for multi-user job application tracking. It includes JWT authentication, PostgreSQL persistence with Flyway migrations, filtered pagination, Docker Compose, and MockMvc integration tests. See [jobtrack-api/README.md](jobtrack-api/README.md) for its API and deployment configuration.
+JobTrack has moved to its own repository: [divyanshudg-git/jobtrack-api](https://github.com/divyanshudg-git/jobtrack-api). It is a Java 21/Spring Boot API for multi-user job application tracking with JWT authentication, PostgreSQL persistence, Flyway migrations, filtered pagination, Docker Compose, and MockMvc integration tests. Its live demo and OpenAPI docs are at [Swagger UI](https://jobtrack-api-s5cn.onrender.com/swagger-ui/index.html).
 
 Run model and inference API tests from this directory with `python -m unittest discover -s tests -v`. Run Spring Boot service and persistence tests from `backend-java` with `./mvnw test` (or `mvnw.cmd test` on Windows).
 
@@ -130,7 +130,7 @@ Run model and inference API tests from this directory with `python -m unittest d
 
 The root `Dockerfile` packages the Spring Boot API and FastAPI model service in one container. The Spring Boot service listens on Vercel's `PORT` and calls the local FastAPI process on port 8001. The root `vercel.json` selects Vercel's container runtime. The container serves a small prediction form at `/` and the REST API under `/api/v1`.
 
-The live RailSense demo uses in-memory H2 for prediction history, so records reset when its container restarts. The separate JobTrack API has PostgreSQL support and a local Docker Compose setup; it does not have a hosted database connection configured.
+The live RailSense demo uses in-memory H2 for prediction history, so records reset when its container restarts. JobTrack is maintained separately in its own repository and has a Render demo using in-memory H2; it does not use a hosted persistent database.
 
 The connected Vercel project imports this repository and deploys on connected Git pushes. GitHub Actions in `.github/workflows/ci.yml` runs the Python and Java test suites on pushes and pull requests.
 
