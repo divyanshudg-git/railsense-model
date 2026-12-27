@@ -130,7 +130,7 @@ Run model and inference API tests from this directory with `python -m unittest d
 
 The root `Dockerfile` packages the Spring Boot API and FastAPI model service in one container. The Spring Boot service listens on Vercel's `PORT` and calls the local FastAPI process on port 8001. The root `vercel.json` selects Vercel's container runtime. The container serves a small prediction form at `/` and the REST API under `/api/v1`.
 
-The currently live demo uses an in-memory H2 database for prediction history. The current backend source also includes a PostgreSQL-backed configuration and Flyway migration; deploying it requires a PostgreSQL connection in the Vercel project.
+The live RailSense demo uses in-memory H2 for prediction history, so records reset when its container restarts. The separate JobTrack API has PostgreSQL support and a local Docker Compose setup; it does not have a hosted database connection configured.
 
 The connected Vercel project imports this repository and deploys on connected Git pushes. GitHub Actions in `.github/workflows/ci.yml` runs the Python and Java test suites on pushes and pull requests.
 
